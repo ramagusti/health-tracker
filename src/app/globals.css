@@ -25,6 +25,10 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+button, [role="button"], a {
+  cursor: pointer;
+}
+
 .parallax-bg {
   will-change: transform;
   transition: transform 0.02s linear;
