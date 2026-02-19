@@ -24,6 +24,11 @@ const steps = [
   'Watch your dashboard populate automatically.',
 ];
 
+const LOGIN_MODAL = {
+  title: 'Sign in with Google',
+  body: 'Sign in to access your dashboard and connect Google Fit. This is required before we can show any data.',
+};
+
 type Status = {
   connected: boolean;
   hasFit?: boolean;
@@ -33,6 +38,7 @@ type Status = {
 export default function Home() {
   const [status, setStatus] = useState<Status | null>(null);
   const [showModal, setShowModal] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
   const [offset, setOffset] = useState(0);
 
   useEffect(() => {
@@ -73,22 +79,25 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/30 via-zinc-950/70 to-zinc-950" />
         <div className="relative max-w-6xl mx-auto px-6 py-28">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-emerald-300/80 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-3 py-1">
-              Samsung Health → Google Fit
-            </div>
-            <h1 className="text-4xl md:text-6xl font-semibold mt-6 leading-tight">
+            <h1 className="text-4xl md:text-6xl font-semibold leading-tight">
               FiTracker turns your watch data into a premium health showcase.
             </h1>
             <p className="text-zinc-300 mt-5 text-lg">
               A product‑grade dashboard for real Google Fit data — built for clarity, accuracy, and daily momentum.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a
-                href="/api/auth/google/start"
+              <button
+                onClick={() => {
+                  if (status?.connected) {
+                    window.location.href = '/dashboard';
+                  } else {
+                    setShowLogin(true);
+                  }
+                }}
                 className="px-5 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold"
               >
                 Connect Google Fit
-              </a>
+              </button>
               <button
                 onClick={() => setShowModal(true)}
                 className="px-5 py-3 rounded-lg bg-zinc-900/70 hover:bg-zinc-900 text-white text-sm font-semibold"
@@ -180,18 +189,50 @@ export default function Home() {
             <h3 className="text-xl font-semibold">Ready to connect?</h3>
             <p className="text-zinc-400 mt-1">Start with Google Fit. We’ll guide you through the rest.</p>
           </div>
-          <a
-            href="/api/auth/google/start"
+          <button
+            onClick={() => {
+              if (status?.connected) {
+                window.location.href = '/dashboard';
+              } else {
+                setShowLogin(true);
+              }
+            }}
             className="px-5 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold"
           >
             Connect Google Fit
-          </a>
+          </button>
         </div>
       </section>
 
       <footer className="text-center text-zinc-500 text-xs py-8 border-t border-zinc-900">
         FiTracker • Data sourced from Google Fit after user consent
       </footer>
+
+      {showLogin && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center px-6">
+          <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-6 max-w-lg w-full">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold">{LOGIN_MODAL.title}</h3>
+              <button onClick={() => setShowLogin(false)} className="text-zinc-400 hover:text-white">✕</button>
+            </div>
+            <p className="text-sm text-zinc-300 mt-3">{LOGIN_MODAL.body}</p>
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                onClick={() => setShowLogin(false)}
+                className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-sm"
+              >
+                Cancel
+              </button>
+              <a
+                href="/api/auth/google/start"
+                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm"
+              >
+                Sign in with Google
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center px-6">
