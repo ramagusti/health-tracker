@@ -77,14 +77,14 @@ export default function Home() {
         </div>
       </div>
 
-      <section className="relative overflow-hidden">
+      <section className="relative overflow-hidden min-h-[70vh]">
         <div
-          className="absolute inset-0"
+          className="absolute inset-0 parallax-bg"
           style={{
             backgroundImage: "url('/branding/hero-fiTracker.jpg')",
             backgroundSize: 'cover',
             backgroundPosition: 'center',
-            transform: `translateY(${offset}px)`,
+            transform: `translate3d(0, ${offset}px, 0)`,
             filter: 'brightness(0.6) saturate(1.1)',
           }}
         />

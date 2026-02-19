@@ -24,3 +24,8 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.parallax-bg {
+  will-change: transform;
+  transition: transform 0.02s linear;
+}
