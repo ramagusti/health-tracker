@@ -31,11 +31,9 @@ type FitSummary = {
   };
 };
 
-export default function Dashboard() {
+function useStatus() {
   const [status, setStatus] = useState<Status | null>(null);
-  const [summary, setSummary] = useState<FitSummary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [range, setRange] = useState<'7d' | '30d'>('7d');
 
   useEffect(() => {
     const load = async () => {
@@ -50,17 +48,54 @@ export default function Dashboard() {
     load();
   }, []);
 
+  return { status, loading };
+}
+
+function useFitSummary(connected: boolean | undefined, range: '7d' | '30d') {
+  const [summary, setSummary] = useState<FitSummary | null>(null);
+
   useEffect(() => {
-    if (!status?.connected || !status?.hasFit) return;
+    if (!connected) return;
     const loadSummary = async () => {
-      const res = await fetch(`/api/fit/summary?range=${range}`);
-      if (res.ok) {
-        const data = await res.json();
-        setSummary(data);
+      try {
+        const res = await fetch(`/api/fit/summary?range=${range}`);
+        if (res.ok) {
+          const data = await res.json();
+          setSummary(data);
+        } else {
+          setSummary(null);
+        }
+      } catch {
+        setSummary(null);
       }
     };
     loadSummary();
-  }, [status, range]);
+  }, [connected, range]);
+
+  return summary;
+}
+
+function useInsights(summary: FitSummary | null) {
+  return useMemo(() => {
+    if (!summary || !summary.averages) return ['Connect Google Fit to see personalized insights.'];
+    const a = summary.averages;
+    const tips: string[] = [];
+    if (typeof a.steps === 'number' && a.steps < 7000) tips.push('Increase daily steps to 7–10k for better cardio base.');
+    if (typeof a.sleepHours === 'number' && a.sleepHours < 7) tips.push('Sleep is trending low. Aim for 7–8 hours consistently.');
+    if (typeof a.heartRateAvg === 'number' && a.heartRateAvg > 85) tips.push('Average heart rate is elevated. Add recovery days and reduce caffeine.');
+    if (typeof a.hydration === 'number' && a.hydration < 2000) tips.push('Hydration is below 2L. Add 1–2 extra glasses daily.');
+    if (typeof a.activeMinutes === 'number' && a.activeMinutes < 30) tips.push('Try 30 minutes of moderate activity daily.');
+    if (!tips.length) tips.push('Great balance this week — keep your routine consistent.');
+    return tips;
+  }, [summary]);
+}
+
+export default function Dashboard() {
+  const { status, loading } = useStatus();
+  const [range, setRange] = useState<'7d' | '30d'>('7d');
+  const connected = status?.connected && status?.hasFit;
+  const summary = useFitSummary(connected, range);
+  const insights = useInsights(summary);
 
   if (loading) {
     return (
@@ -69,21 +104,6 @@ export default function Dashboard() {
       </div>
     );
   }
-
-  const connected = status?.connected && status?.hasFit;
-
-  const insights = useMemo(() => {
-    if (!summary) return [] as string[];
-    const a = summary.averages;
-    const tips: string[] = [];
-    if (a.steps && a.steps < 7000) tips.push('Increase daily steps to 7–10k for better cardio base.');
-    if (a.sleepHours && a.sleepHours < 7) tips.push('Sleep is trending low. Aim for 7–8 hours consistently.');
-    if (a.heartRateAvg && a.heartRateAvg > 85) tips.push('Average heart rate is elevated. Add recovery days and reduce caffeine.');
-    if (a.hydration && a.hydration < 2000) tips.push('Hydration is below 2L. Add 1–2 extra glasses daily.');
-    if (a.activeMinutes && a.activeMinutes < 30) tips.push('Try 30 minutes of moderate activity daily.');
-    if (!tips.length) tips.push('Great balance this week — keep your routine consistent.');
-    return tips;
-  }, [summary]);
 
   if (!connected) {
     return (
@@ -173,26 +193,29 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
           {[
-            { label: 'Steps', value: summary?.averages.steps?.toLocaleString() || '—' },
-            { label: 'Sleep', value: summary?.averages.sleepHours ? `${summary.averages.sleepHours}h` : '—' },
-            { label: 'Heart Rate', value: summary?.averages.heartRateAvg ? `${summary.averages.heartRateAvg} bpm` : '—' },
-            { label: 'Calories', value: summary?.averages.calories ? summary.averages.calories.toLocaleString() : '—' },
-            { label: 'Hydration', value: summary?.averages.hydration ? `${Math.round(summary.averages.hydration / 1000)}L` : '—' },
-            { label: 'Active Minutes', value: summary?.averages.activeMinutes ? `${summary.averages.activeMinutes} min` : '—' },
-          ].map((card) => (
-            <div key={card.label} className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5">
-              <div className="text-zinc-400 text-sm">{card.label}</div>
-              <div className="text-2xl font-semibold mt-2 text-zinc-100">{card.value}</div>
-              <div className="mt-4 h-2 bg-zinc-800 rounded-full" />
-            </div>
-          ))}
+            { label: 'Steps', value: summary?.averages?.steps },
+            { label: 'Sleep', value: summary?.averages?.sleepHours, suffix: 'h' },
+            { label: 'Heart Rate', value: summary?.averages?.heartRateAvg, suffix: ' bpm' },
+            { label: 'Calories', value: summary?.averages?.calories },
+            { label: 'Hydration', value: summary?.averages?.hydration ? Math.round(summary.averages.hydration / 1000) : null, suffix: 'L' },
+            { label: 'Active Minutes', value: summary?.averages?.activeMinutes, suffix: ' min' },
+          ].map((card) => {
+            const display = card.value != null ? `${typeof card.value === 'number' ? card.value.toLocaleString() : card.value}${card.suffix || ''}` : '—';
+            return (
+              <div key={card.label} className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5">
+                <div className="text-zinc-400 text-sm">{card.label}</div>
+                <div className="text-2xl font-semibold mt-2 text-zinc-100">{display}</div>
+                <div className="mt-4 h-2 bg-zinc-800 rounded-full" />
+              </div>
+            );
+          })}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6">
             <div className="text-sm text-zinc-400">Weekly Trend</div>
             <div className="mt-4 flex items-end gap-2 h-24">
-              {(summary?.days || []).map((d) => (
+              {Array.isArray(summary?.days) && summary.days.map((d) => (
                 <div key={d.date} className="flex-1">
                   <div
                     className="w-full rounded-md bg-emerald-500/70"
@@ -207,8 +230,8 @@ export default function Dashboard() {
           <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6">
             <div className="text-sm text-zinc-400">Insights</div>
             <ul className="mt-4 space-y-2 text-sm text-zinc-300">
-              {insights.map((i) => (
-                <li key={i}>• {i}</li>
+              {insights.map((i, idx) => (
+                <li key={idx}>• {i}</li>
               ))}
             </ul>
           </div>
