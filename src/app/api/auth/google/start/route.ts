@@ -19,8 +19,9 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Missing GOOGLE_FIT_CLIENT_ID' }, { status: 500 });
   }
 
-  const url = new URL(req.url);
-  const origin = url.origin;
+  const proto = req.headers.get('x-forwarded-proto') || 'http';
+  const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
+  const origin = host ? `${proto}://${host}` : new URL(req.url).origin;
   const redirectUri = `${origin}/api/auth/google/callback`;
   const state = crypto.randomBytes(16).toString('hex');
 

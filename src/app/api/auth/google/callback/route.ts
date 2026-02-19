@@ -39,7 +39,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Invalid state or missing code' }, { status: 400 });
   }
 
-  const redirectUri = `${url.origin}/api/auth/google/callback`;
+  const proto = req.headers.get('x-forwarded-proto') || 'http';
+  const host = req.headers.get('x-forwarded-host') || req.headers.get('host');
+  const origin = host ? `${proto}://${host}` : url.origin;
+  const redirectUri = `${origin}/api/auth/google/callback`;
 
   const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
@@ -61,5 +64,5 @@ export async function GET(req: Request) {
   const payload = await tokenRes.json();
   writeTokens(payload);
 
-  return NextResponse.redirect(`${url.origin}/?connected=1`);
+  return NextResponse.redirect(`${origin}/?connected=1`);
 }

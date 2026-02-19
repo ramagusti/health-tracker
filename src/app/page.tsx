@@ -24,9 +24,12 @@ export default function Home() {
     <div className="min-h-screen bg-zinc-900 text-zinc-100 p-6">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <header className="mb-8">
-          <h1 className="text-3xl font-bold text-white">Health Tracker</h1>
-          <p className="text-zinc-400 mt-1">Samsung Health Dashboard • Last updated: {new Date().toLocaleDateString()}</p>
+        <header className="mb-8 flex items-center gap-4">
+          <img src="/branding/logo-fiTracker-transparent.png" alt="FiTracker" className="h-12 w-12" />
+          <div>
+            <h1 className="text-3xl font-bold text-white">Health Tracker</h1>
+            <p className="text-zinc-400 mt-1">Samsung Health Dashboard • Last updated: {new Date().toLocaleDateString()}</p>
+          </div>
         </header>
 
         <SetupWizard />
