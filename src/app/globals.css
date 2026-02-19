@@ -33,3 +33,17 @@ button, [role="button"], a {
   will-change: transform;
   transition: transform 0.02s linear;
 }
+
+@keyframes levitate {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-levitate {
+  animation: levitate 6s ease-in-out infinite;
+}

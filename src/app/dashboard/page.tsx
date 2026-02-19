@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type Status = {
   connected: boolean;
@@ -8,17 +8,20 @@ type Status = {
   scope?: string;
 };
 
+type FitDay = {
+  date: string;
+  steps: number;
+  sleepHours: number;
+  heartRateAvg: number;
+  calories: number;
+  activeMinutes: number;
+  weight: number;
+  hasData: boolean;
+};
+
 type FitSummary = {
   range: string;
-  days: Array<{
-    date: string;
-    steps: number;
-    sleepHours: number;
-    heartRateAvg: number;
-    calories: number;
-    activeMinutes: number;
-    weight: number;
-  }>;
+  days: FitDay[];
   averages: {
     steps: number;
     sleepHours: number;
@@ -29,7 +32,7 @@ type FitSummary = {
   };
 };
 
-function useStatus() {
+const useStatus = () => {
   const [status, setStatus] = useState<Status | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -47,53 +50,78 @@ function useStatus() {
   }, []);
 
   return { status, loading };
-}
+};
 
-function useFitSummary(connected: boolean | undefined, range: '7d' | '30d') {
-  const [summary, setSummary] = useState<FitSummary | null>(null);
-
-  useEffect(() => {
-    if (!connected) return;
-    const loadSummary = async () => {
-      try {
-        const res = await fetch(`/api/fit/summary?range=${range}`);
-        if (res.ok) {
-          const data = await res.json();
-          setSummary(data);
-        } else {
-          setSummary(null);
-        }
-      } catch {
-        setSummary(null);
-      }
-    };
-    loadSummary();
-  }, [connected, range]);
-
-  return summary;
-}
-
-function useInsights(summary: FitSummary | null) {
-  return useMemo(() => {
-    if (!summary || !summary.averages) return ['Connect Google Fit to see personalized insights.'];
-    const a = summary.averages;
-    const tips: string[] = [];
-    if (typeof a.steps === 'number' && a.steps < 7000) tips.push('Increase daily steps to 7–10k for better cardio base.');
-    if (typeof a.sleepHours === 'number' && a.sleepHours < 7) tips.push('Sleep is trending low. Aim for 7–8 hours consistently.');
-    if (typeof a.heartRateAvg === 'number' && a.heartRateAvg > 85) tips.push('Average heart rate is elevated. Add recovery days and reduce caffeine.');
-    if (typeof a.activeMinutes === 'number' && a.activeMinutes < 30) tips.push('Try 30 minutes of moderate activity daily.');
-    if (typeof a.weight === 'number' && a.weight > 0) tips.push(`Weight is steady at ${a.weight.toFixed(1)} kg. Stay consistent.`);
-    if (!tips.length) tips.push('Great balance this week — keep your routine consistent.');
-    return tips;
+const useInsights = (summary: FitSummary | null) =>
+  useMemo(() => {
+    if (!summary) return ['Connect Google Fit to see personalized insights.'];
+    const { averages } = summary;
+    const hints: string[] = [];
+    if (typeof averages.steps === 'number' && averages.steps < 7000) hints.push('Increase daily steps to 7–10k for better cardio base.');
+    if (typeof averages.sleepHours === 'number' && averages.sleepHours < 7) hints.push('Sleep is trending low. Aim for 7–8 hours consistently.');
+    if (typeof averages.heartRateAvg === 'number' && averages.heartRateAvg > 85) hints.push('Average heart rate is elevated. Add recovery days and reduce caffeine.');
+    if (typeof averages.activeMinutes === 'number' && averages.activeMinutes < 30) hints.push('Try 30 minutes of moderate activity daily.');
+    if (typeof averages.weight === 'number' && averages.weight > 0) hints.push(`Weight steady at ${averages.weight.toFixed(1)} kg — good baseline.`);
+    if (!hints.length) hints.push('Great balance this week — keep your routine consistent.');
+    return hints;
   }, [summary]);
-}
 
 export default function Dashboard() {
   const { status, loading } = useStatus();
-  const [range, setRange] = useState<'7d' | '30d'>('7d');
   const connected = status?.connected && status?.hasFit;
-  const summary = useFitSummary(connected, range);
+  const [summary, setSummary] = useState<FitSummary | null>(null);
+  const [range, setRange] = useState<'7d' | '30d'>('7d');
+  const [rangeMode, setRangeMode] = useState<'preset' | 'custom'>('preset');
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
+  const [loadingRange, setLoadingRange] = useState(false);
+  const [rangeError, setRangeError] = useState<string | null>(null);
+  const [importFile, setImportFile] = useState<string>('');
   const insights = useInsights(summary);
+
+  const fetchSummary = useCallback(async () => {
+    if (!connected) return;
+    setLoadingRange(true);
+    setRangeError(null);
+    let targetUrl = `/api/fit/summary?range=${range}`;
+
+    if (rangeMode === 'custom') {
+      if (!customStart || !customEnd) {
+        setRangeError('Pick both start and end dates.');
+        setLoadingRange(false);
+        return;
+      }
+      const startMs = new Date(customStart).getTime();
+      const endMs = new Date(customEnd).getTime();
+      if (Number.isNaN(startMs) || Number.isNaN(endMs) || startMs >= endMs) {
+        setRangeError('Ensure start is before end.');
+        setLoadingRange(false);
+        return;
+      }
+      targetUrl = `/api/fit/summary?start=${startMs}&end=${endMs}`;
+    }
+
+    try {
+      const res = await fetch(targetUrl);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setRangeError(body?.error || 'Unable to load data');
+        setSummary(null);
+        return;
+      }
+      const data = await res.json();
+      setSummary(data);
+    } catch (error) {
+      setRangeError('Unable to reach the Fit API.');
+      setSummary(null);
+    } finally {
+      setLoadingRange(false);
+    }
+  }, [connected, range, rangeMode, customStart, customEnd]);
+
+  useEffect(() => {
+    fetchSummary();
+  }, [connected, fetchSummary]);
 
   if (loading) {
     return (
@@ -115,20 +143,20 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6">
+          <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6 animate-levitate">
             <p className="text-zinc-300">
-              We only show real data after Google Fit is connected and Samsung Health is syncing into it.
+              We only surface real metrics after your Google Fit account is connected and Samsung Health is syncing.
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <a
                 href="/api/auth/google/start"
-                className="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium"
+                className="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition"
               >
                 Connect Google Fit
               </a>
               <a
                 href="/"
-                className="px-5 py-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-medium"
+                className="px-5 py-2.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-medium transition"
               >
                 Back to Home
               </a>
@@ -162,10 +190,12 @@ export default function Dashboard() {
     );
   }
 
+  const daysWithData = summary?.days?.filter((d) => d.hasData) ?? [];
+
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <div className="max-w-6xl mx-auto px-6 py-10">
-        <header className="flex flex-col md:flex-row md:items-center md:justify-between mb-10 gap-4">
+      <div className="max-w-6xl mx-auto px-6 py-10 space-y-8">
+        <header className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center gap-4">
             <img src="/branding/logo-fiTracker-transparent.png" className="h-10 w-10" alt="FiTracker" />
             <div>
@@ -175,21 +205,27 @@ export default function Dashboard() {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setRange('7d')}
-              className={`px-3 py-1.5 rounded-full text-xs ${range === '7d' ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-300'}`}
+              onClick={() => { setRangeMode('preset'); setRange('7d'); }}
+              className={`px-3 py-1.5 rounded-full text-xs transition ${rangeMode === 'preset' && range === '7d' ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-300'}`}
             >
               7 days
             </button>
             <button
-              onClick={() => setRange('30d')}
-              className={`px-3 py-1.5 rounded-full text-xs ${range === '30d' ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-300'}`}
+              onClick={() => { setRangeMode('preset'); setRange('30d'); }}
+              className={`px-3 py-1.5 rounded-full text-xs transition ${rangeMode === 'preset' && range === '30d' ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-300'}`}
             >
               30 days
+            </button>
+            <button
+              onClick={() => setRangeMode('custom')}
+              className={`px-3 py-1.5 rounded-full text-xs transition ${rangeMode === 'custom' ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-300'}`}
+            >
+              Custom
             </button>
           </div>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {[
             { label: 'Steps', value: summary?.averages?.steps },
             { label: 'Sleep', value: summary?.averages?.sleepHours, suffix: 'h' },
@@ -200,7 +236,7 @@ export default function Dashboard() {
           ].map((card) => {
             const display = card.value != null ? `${typeof card.value === 'number' ? card.value.toLocaleString(undefined, { maximumFractionDigits: card.label === 'Weight' ? 1 : 0 }) : card.value}${card.suffix || ''}` : '—';
             return (
-              <div key={card.label} className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5">
+              <div key={card.label} className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5 animate-levitate">
                 <div className="text-zinc-400 text-sm">{card.label}</div>
                 <div className="text-2xl font-semibold mt-2 text-zinc-100">{display}</div>
                 <div className="mt-4 h-2 bg-zinc-800 rounded-full" />
@@ -209,35 +245,94 @@ export default function Dashboard() {
           })}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6">
-            <div className="text-sm text-zinc-400">Weekly Trend</div>
-            <div className="mt-4 flex items-end gap-2 h-24">
-              {Array.isArray(summary?.days) && summary.days.map((d) => (
+        <div className="relative bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6">
+          {loadingRange && (
+            <div className="absolute inset-0 bg-black/60 flex items-center justify-center rounded-2xl">
+              <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-3 text-sm text-zinc-400 mb-4">
+            <span>Time range:</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                value={customStart}
+                onChange={(e) => setCustomStart(e.target.value)}
+                disabled={rangeMode !== 'custom'}
+                className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs"
+              />
+              <span>—</span>
+              <input
+                type="date"
+                value={customEnd}
+                onChange={(e) => setCustomEnd(e.target.value)}
+                disabled={rangeMode !== 'custom'}
+                className="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-xs"
+              />
+              {rangeMode === 'custom' && (
+                <button
+                  onClick={fetchSummary}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs text-white"
+                  disabled={loadingRange}
+                >
+                  Apply
+                </button>
+              )}
+            </div>
+          </div>
+          {rangeError && <div className="text-rose-400 text-xs mb-2">{rangeError}</div>}
+          <div className="mt-4 flex items-end gap-2 h-24">
+            {daysWithData.length === 0 ? (
+              <div className="text-zinc-500">No data yet for this range.</div>
+            ) : (
+              daysWithData.map((d) => (
                 <div key={d.date} className="flex-1">
                   <div
                     className="w-full rounded-md bg-emerald-500/70"
                     style={{ height: `${Math.min(100, Math.round((d.steps || 0) / 10000 * 100))}%` }}
                   />
                 </div>
-              ))}
-            </div>
-            <div className="mt-3 text-xs text-zinc-500">Steps per day</div>
+              ))
+            )}
           </div>
+          <div className="text-xs text-zinc-500 mt-3">Steps per day (only populated dates shown)</div>
+        </div>
 
-          <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6">
-            <div className="text-sm text-zinc-400">Insights</div>
-            <ul className="mt-4 space-y-2 text-sm text-zinc-300">
-              {insights.map((i, idx) => (
-                <li key={idx}>• {i}</li>
+        <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="text-sm text-zinc-400">Insights</div>
+              <img src="/branding/insight-illustration-transparent.png" className="h-12 w-12" alt="Insights" />
+            </div>
+            <ul className="space-y-3 text-sm text-zinc-300">
+              {insights.map((insight, idx) => (
+                <li key={idx} className="flex items-start gap-2 bg-zinc-950/70 border border-zinc-800 rounded-xl p-3 animate-levitate">
+                  <span className="h-7 w-7 rounded-full bg-emerald-500/15 text-emerald-300 flex items-center justify-center text-xs">{idx + 1}</span>
+                  <span>{insight}</span>
+                </li>
               ))}
             </ul>
           </div>
-        </div>
 
-        <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6">
-          <div className="text-zinc-300 text-sm">
-            Data is sourced directly from Google Fit and updates after sync.
+          <div className="bg-gradient-to-br from-emerald-500/20 via-transparent to-zinc-950 border border-zinc-800 rounded-3xl p-6 flex flex-col gap-4">
+            <div className="text-sm text-zinc-400">Import data</div>
+            <img src="/branding/import-illustration-transparent.png" className="w-full rounded-2xl shadow-xl animate-levitate" alt="Import illustration" />
+            <div className="text-sm text-zinc-300">
+              Bring in exported Samsung Health or Google Fit files. Drop a `.zip`, `.json`, or `.csv` to preview its structure before we wire native sync.
+            </div>
+            <label className="flex flex-col gap-2 text-xs text-zinc-300">
+              <span>Import file</span>
+              <input
+                type="file"
+                accept=".zip,.json,.csv"
+                onChange={(e) => setImportFile(e.target.files?.[0]?.name || '')}
+                className="cursor-pointer text-xs text-zinc-300"
+              />
+            </label>
+            {importFile && <div className="text-xs text-zinc-400">Selected: {importFile}</div>}
+            <button className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm text-white">
+              Upload (coming soon)
+            </button>
           </div>
         </div>
       </div>

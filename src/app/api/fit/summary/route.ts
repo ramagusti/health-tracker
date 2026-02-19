@@ -67,10 +67,24 @@ export async function GET(req: Request) {
 
   let token = accessToken;
   const url = new URL(req.url);
+  const startParam = url.searchParams.get('start');
+  const endParam = url.searchParams.get('end');
   const range = url.searchParams.get('range') || '7d';
   const now = Date.now();
-  const days = range === '30d' ? 30 : 7;
-  const startMs = now - days * 24 * 60 * 60 * 1000;
+  let startMs: number;
+  let endMs: number;
+
+  if (startParam && endParam) {
+    startMs = Number(startParam);
+    endMs = Number(endParam);
+    if (Number.isNaN(startMs) || Number.isNaN(endMs) || startMs >= endMs) {
+      return NextResponse.json({ error: 'invalid_range' }, { status: 400 });
+    }
+  } else {
+    const days = range === '30d' ? 30 : 7;
+    startMs = now - days * 24 * 60 * 60 * 1000;
+    endMs = now;
+  }
 
   const body = {
     aggregateBy: [
@@ -143,6 +157,7 @@ export async function GET(req: Request) {
     const calories = sum(val(3), 'fpVal');
     const weight = avg(val(4), 'fpVal');
     const activeMinutes = sum(val(5), 'intVal');
+    const hasData = Boolean(steps || sleepHours || heartRateAvg || calories || weight || activeMinutes);
 
     return {
       date,
@@ -152,11 +167,14 @@ export async function GET(req: Request) {
       calories: Math.round(calories || 0),
       weight: Number(weight.toFixed(1)),
       activeMinutes,
+      hasData,
     };
   });
 
+  const validDays = daysData.filter((d: any) => d.hasData);
+
   const avgOf = (k: keyof typeof daysData[0]) => {
-    const vals = daysData.map((d: any) => d[k]).filter((v: any) => typeof v === 'number' && !Number.isNaN(v));
+    const vals = validDays.map((d: any) => d[k]).filter((v: any) => typeof v === 'number' && !Number.isNaN(v));
     if (!vals.length) return 0;
     return vals.reduce((a: number, b: number) => a + b, 0) / vals.length;
   };
