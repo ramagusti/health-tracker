@@ -69,6 +69,26 @@ export default function Dashboard() {
               <div className="text-xs text-zinc-500 mt-4">Scopes: {status.scope}</div>
             )}
           </div>
+
+          <div className="mt-8 bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6">
+            <div className="text-sm text-zinc-400">Samsung Health Setup</div>
+            <div className="mt-4 grid gap-3 text-zinc-300 text-sm">
+              {[
+                { icon: '⚙️', title: 'Open Samsung Health', desc: 'Settings → Connected services.' },
+                { icon: '✅', title: 'Enable Google Fit', desc: 'Allow permissions for sync.' },
+                { icon: '🔄', title: 'Keep Sync Active', desc: 'Let Samsung Health run in the background.' },
+                { icon: '📈', title: 'Check Connection', desc: 'Refresh this page after sync.' },
+              ].map((s) => (
+                <div key={s.title} className="flex items-start gap-3 bg-zinc-950/70 border border-zinc-800 rounded-xl p-3">
+                  <div className="h-8 w-8 rounded-full bg-emerald-500/15 text-emerald-300 flex items-center justify-center">{s.icon}</div>
+                  <div>
+                    <div className="text-zinc-100 font-medium">{s.title}</div>
+                    <div className="text-zinc-400 text-xs mt-1">{s.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
     );

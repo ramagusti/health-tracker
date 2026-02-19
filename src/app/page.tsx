@@ -241,12 +241,22 @@ export default function Home() {
               <h3 className="text-lg font-semibold">Samsung Health → Google Fit</h3>
               <button onClick={() => setShowModal(false)} className="text-zinc-400 hover:text-white">✕</button>
             </div>
-            <ol className="mt-4 space-y-3 text-zinc-300 text-sm">
-              <li>1. Open Samsung Health → Settings → Connected services.</li>
-              <li>2. Choose Google Fit → Allow permissions.</li>
-              <li>3. Keep Samsung Health running in background for sync.</li>
-              <li>4. Return to FiTracker and click “Check Connection”.</li>
-            </ol>
+            <div className="mt-4 grid gap-3 text-zinc-300 text-sm">
+              {[
+                { icon: '⚙️', title: 'Open Samsung Health', desc: 'Settings → Connected services.' },
+                { icon: '✅', title: 'Enable Google Fit', desc: 'Allow permissions for sync.' },
+                { icon: '🔄', title: 'Keep Sync Active', desc: 'Let Samsung Health run in the background.' },
+                { icon: '📈', title: 'Verify on FiTracker', desc: 'Go to dashboard and check connection.' },
+              ].map((s) => (
+                <div key={s.title} className="flex items-start gap-3 bg-zinc-900/60 border border-zinc-800 rounded-xl p-3">
+                  <div className="h-8 w-8 rounded-full bg-emerald-500/15 text-emerald-300 flex items-center justify-center">{s.icon}</div>
+                  <div>
+                    <div className="text-zinc-100 font-medium">{s.title}</div>
+                    <div className="text-zinc-400 text-xs mt-1">{s.desc}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
             <div className="mt-6 flex justify-end gap-2">
               <button
                 onClick={() => setShowModal(false)}
@@ -254,12 +264,14 @@ export default function Home() {
               >
                 Close
               </button>
-              <a
-                href="/api/auth/google/start"
+              <button
+                onClick={() => {
+                  window.location.href = '/dashboard';
+                }}
                 className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm"
               >
-                Connect Google Fit
-              </a>
+                Go to Dashboard
+              </button>
             </div>
           </div>
         </div>
