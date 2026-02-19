@@ -59,25 +59,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <div className="sticky top-0 z-40 backdrop-blur border-b border-zinc-900/80 bg-zinc-950/70">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img src="/branding/logo-fiTracker-transparent.png" className="h-9 w-9" alt="FiTracker" />
-            <div className="text-lg font-semibold">FiTracker</div>
-          </div>
-          <div className="flex items-center gap-3">
-            <a href="/dashboard" className="text-sm text-zinc-300 hover:text-white">Dashboard</a>
-            <a
-              href="/api/auth/google/start"
-              className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium"
-            >
-              {connected ? 'Re-connect Google Fit' : 'Connect Google Fit'}
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <section className="relative overflow-hidden min-h-[70vh]">
+      <section className="relative overflow-hidden min-h-[85vh]">
         <div
           className="absolute inset-0 parallax-bg"
           style={{
@@ -89,19 +71,18 @@ export default function Home() {
           }}
         />
         <div className="absolute inset-0 bg-gradient-to-b from-zinc-950/30 via-zinc-950/70 to-zinc-950" />
-        <div className="relative max-w-6xl mx-auto px-6 py-24">
+        <div className="relative max-w-6xl mx-auto px-6 py-28">
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-emerald-300/80 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-3 py-1">
               Samsung Health → Google Fit
             </div>
-            <h1 className="text-4xl md:text-5xl font-semibold mt-5 leading-tight">
-              A premium health dashboard built on real Google Fit data.
+            <h1 className="text-4xl md:text-6xl font-semibold mt-6 leading-tight">
+              FiTracker turns your watch data into a premium health showcase.
             </h1>
-            <p className="text-zinc-300 mt-4 text-lg">
-              FiTracker bridges Samsung Health to Google Fit and presents your metrics in a clean, professional dashboard.
-              No fluff. No fake data.
+            <p className="text-zinc-300 mt-5 text-lg">
+              A product‑grade dashboard for real Google Fit data — built for clarity, accuracy, and daily momentum.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap gap-3">
               <a
                 href="/api/auth/google/start"
                 className="px-5 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold"
@@ -115,7 +96,7 @@ export default function Home() {
                 Samsung Health Setup
               </button>
             </div>
-            <div className="mt-4 text-xs text-amber-200/80">
+            <div className="mt-5 text-xs text-amber-200/80">
               By connecting, you grant FiTracker read‑only access to Google Fit data. We never write or modify your data.
             </div>
           </div>
@@ -123,42 +104,18 @@ export default function Home() {
       </section>
 
       <section className="max-w-6xl mx-auto px-6 py-16">
-        <div className="grid md:grid-cols-3 gap-6">
-          {features.map((f) => (
-            <div key={f.title} className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6">
-              <h3 className="text-lg font-semibold">{f.title}</h3>
-              <p className="text-zinc-400 mt-2 text-sm">{f.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="max-w-6xl mx-auto px-6 pb-16">
-        <div className="grid md:grid-cols-2 gap-10 items-center">
-          <div>
-            <h2 className="text-2xl font-semibold">How it works</h2>
-            <ol className="mt-4 space-y-3 text-zinc-300">
-              {steps.map((step, i) => (
-                <li key={step} className="flex items-start gap-3">
-                  <span className="h-7 w-7 rounded-full bg-emerald-500/20 text-emerald-300 text-xs flex items-center justify-center">
-                    {i + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
-              ))}
-            </ol>
-            <div className="mt-6 flex gap-3">
-              <a
-                href="/dashboard"
-                className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-medium"
-              >
-                Go to Dashboard
-              </a>
-            </div>
+        <div className="grid gap-10 md:grid-cols-2 items-center">
+          <div className="grid gap-6">
+            {features.map((f) => (
+              <div key={f.title} className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6">
+                <h3 className="text-lg font-semibold">{f.title}</h3>
+                <p className="text-zinc-400 mt-2 text-sm">{f.desc}</p>
+              </div>
+            ))}
           </div>
-          <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-6">
+          <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-8">
             <div className="text-sm text-zinc-400">Preview</div>
-            <div className="mt-4 grid grid-cols-2 gap-4">
+            <div className="mt-6 grid grid-cols-2 gap-4">
               {['Steps', 'Sleep', 'Heart Rate', 'Calories'].map((label) => (
                 <div key={label} className="bg-zinc-950/70 border border-zinc-800 rounded-xl p-4">
                   <div className="text-xs text-zinc-500">{label}</div>
@@ -174,8 +131,51 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="max-w-6xl mx-auto px-6 py-16">
+        <div className="grid md:grid-cols-[1.2fr_1fr] gap-10 items-center">
+          <div>
+            <div className="text-emerald-400 text-xs uppercase tracking-widest">How it works</div>
+            <h2 className="text-3xl font-semibold mt-3">A four‑step setup that stays out of your way.</h2>
+            <p className="text-zinc-400 mt-4">
+              We guide users through the Samsung Health sync once, then the dashboard stays current automatically.
+            </p>
+            <ol className="mt-6 space-y-4 text-zinc-300">
+              {steps.map((step, i) => (
+                <li key={step} className="flex items-start gap-4">
+                  <span className="h-8 w-8 rounded-full bg-emerald-500/20 text-emerald-300 text-xs flex items-center justify-center">
+                    {i + 1}
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-6 flex gap-3">
+              <a
+                href="/dashboard"
+                className="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-medium"
+              >
+                Go to Dashboard
+              </a>
+            </div>
+          </div>
+          <div className="bg-gradient-to-br from-emerald-500/20 via-transparent to-zinc-950 border border-zinc-800 rounded-3xl p-6">
+            <div className="text-sm text-zinc-400">Sync Status</div>
+            <div className="mt-4 grid gap-4">
+              <div className="bg-zinc-950/70 border border-zinc-800 rounded-xl p-4">
+                <div className="text-xs text-zinc-500">Google Fit</div>
+                <div className="text-sm mt-2 text-zinc-300">{connected ? 'Connected' : 'Not connected'}</div>
+              </div>
+              <div className="bg-zinc-950/70 border border-zinc-800 rounded-xl p-4">
+                <div className="text-xs text-zinc-500">Samsung Health Sync</div>
+                <div className="text-sm mt-2 text-zinc-300">Enable in Samsung Health settings</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="max-w-6xl mx-auto px-6 pb-20">
-        <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
             <h3 className="text-xl font-semibold">Ready to connect?</h3>
             <p className="text-zinc-400 mt-1">Start with Google Fit. We’ll guide you through the rest.</p>
