@@ -121,13 +121,22 @@ export default function Home() {
           <div className="bg-zinc-900/60 border border-zinc-800 rounded-2xl p-8">
             <div className="text-sm text-zinc-400">Preview</div>
             <div className="mt-6 grid grid-cols-2 gap-4">
-              {['Steps', 'Sleep', 'Heart Rate', 'Calories'].map((label) => (
-                <div key={label} className="bg-zinc-950/70 border border-zinc-800 rounded-xl p-4">
-                  <div className="text-xs text-zinc-500">{label}</div>
-                  <div className="text-lg mt-2 text-zinc-300">—</div>
-                  <div className="mt-3 h-1.5 bg-zinc-800 rounded-full" />
+              {[
+                { label: 'Steps', value: '8,420' },
+                { label: 'Sleep', value: '7.2h' },
+                { label: 'Heart Rate', value: '72 bpm' },
+                { label: 'Calories', value: '2,180' },
+              ].map((item) => (
+                <div key={item.label} className="bg-zinc-950/70 border border-zinc-800 rounded-xl p-4">
+                  <div className="text-xs text-zinc-500">{item.label}</div>
+                  <div className="text-lg mt-2 text-zinc-100">{item.value}</div>
+                  <div className="mt-3 h-1.5 bg-emerald-500/50 rounded-full" />
                 </div>
               ))}
+            </div>
+            <div className="mt-6 bg-zinc-950/70 border border-zinc-800 rounded-xl p-4">
+              <div className="text-xs text-zinc-500">Preview Insight</div>
+              <div className="text-sm text-zinc-300 mt-2">Sleep improved this week. Keep your bedtime consistent.</div>
             </div>
             <div className="text-xs text-zinc-500 mt-4">
               Actual values appear only after Google Fit sync is complete.

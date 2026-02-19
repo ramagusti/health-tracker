@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 type Status = {
   connected: boolean;
@@ -8,9 +8,34 @@ type Status = {
   scope?: string;
 };
 
+type FitSummary = {
+  range: string;
+  days: Array<{
+    date: string;
+    steps: number;
+    sleepHours: number;
+    heartRateAvg: number;
+    calories: number;
+    hydration: number;
+    activeMinutes: number;
+    weight: number;
+  }>;
+  averages: {
+    steps: number;
+    sleepHours: number;
+    heartRateAvg: number;
+    calories: number;
+    hydration: number;
+    activeMinutes: number;
+    weight: number;
+  };
+};
+
 export default function Dashboard() {
   const [status, setStatus] = useState<Status | null>(null);
+  const [summary, setSummary] = useState<FitSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [range, setRange] = useState<'7d' | '30d'>('7d');
 
   useEffect(() => {
     const load = async () => {
@@ -25,6 +50,18 @@ export default function Dashboard() {
     load();
   }, []);
 
+  useEffect(() => {
+    if (!status?.connected || !status?.hasFit) return;
+    const loadSummary = async () => {
+      const res = await fetch(`/api/fit/summary?range=${range}`);
+      if (res.ok) {
+        const data = await res.json();
+        setSummary(data);
+      }
+    };
+    loadSummary();
+  }, [status, range]);
+
   if (loading) {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center">
@@ -34,6 +71,19 @@ export default function Dashboard() {
   }
 
   const connected = status?.connected && status?.hasFit;
+
+  const insights = useMemo(() => {
+    if (!summary) return [] as string[];
+    const a = summary.averages;
+    const tips: string[] = [];
+    if (a.steps && a.steps < 7000) tips.push('Increase daily steps to 7–10k for better cardio base.');
+    if (a.sleepHours && a.sleepHours < 7) tips.push('Sleep is trending low. Aim for 7–8 hours consistently.');
+    if (a.heartRateAvg && a.heartRateAvg > 85) tips.push('Average heart rate is elevated. Add recovery days and reduce caffeine.');
+    if (a.hydration && a.hydration < 2000) tips.push('Hydration is below 2L. Add 1–2 extra glasses daily.');
+    if (a.activeMinutes && a.activeMinutes < 30) tips.push('Try 30 minutes of moderate activity daily.');
+    if (!tips.length) tips.push('Great balance this week — keep your routine consistent.');
+    return tips;
+  }, [summary]);
 
   if (!connected) {
     return (
@@ -97,7 +147,7 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
       <div className="max-w-6xl mx-auto px-6 py-10">
-        <header className="flex items-center justify-between mb-10">
+        <header className="flex flex-col md:flex-row md:items-center md:justify-between mb-10 gap-4">
           <div className="flex items-center gap-4">
             <img src="/branding/logo-fiTracker-transparent.png" className="h-10 w-10" alt="FiTracker" />
             <div>
@@ -105,22 +155,68 @@ export default function Dashboard() {
               <p className="text-zinc-400 text-sm">Connected to Google Fit</p>
             </div>
           </div>
-          <div className="text-zinc-500 text-sm">Last updated: —</div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setRange('7d')}
+              className={`px-3 py-1.5 rounded-full text-xs ${range === '7d' ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-300'}`}
+            >
+              7 days
+            </button>
+            <button
+              onClick={() => setRange('30d')}
+              className={`px-3 py-1.5 rounded-full text-xs ${range === '30d' ? 'bg-emerald-600 text-white' : 'bg-zinc-800 text-zinc-300'}`}
+            >
+              30 days
+            </button>
+          </div>
         </header>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-          {['Steps', 'Sleep', 'Heart Rate', 'Calories', 'Stress', 'Hydration'].map((label) => (
-            <div key={label} className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5">
-              <div className="text-zinc-400 text-sm">{label}</div>
-              <div className="text-2xl font-semibold mt-2 text-zinc-300">—</div>
+          {[
+            { label: 'Steps', value: summary?.averages.steps?.toLocaleString() || '—' },
+            { label: 'Sleep', value: summary?.averages.sleepHours ? `${summary.averages.sleepHours}h` : '—' },
+            { label: 'Heart Rate', value: summary?.averages.heartRateAvg ? `${summary.averages.heartRateAvg} bpm` : '—' },
+            { label: 'Calories', value: summary?.averages.calories ? summary.averages.calories.toLocaleString() : '—' },
+            { label: 'Hydration', value: summary?.averages.hydration ? `${Math.round(summary.averages.hydration / 1000)}L` : '—' },
+            { label: 'Active Minutes', value: summary?.averages.activeMinutes ? `${summary.averages.activeMinutes} min` : '—' },
+          ].map((card) => (
+            <div key={card.label} className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5">
+              <div className="text-zinc-400 text-sm">{card.label}</div>
+              <div className="text-2xl font-semibold mt-2 text-zinc-100">{card.value}</div>
               <div className="mt-4 h-2 bg-zinc-800 rounded-full" />
             </div>
           ))}
         </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+          <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6">
+            <div className="text-sm text-zinc-400">Weekly Trend</div>
+            <div className="mt-4 flex items-end gap-2 h-24">
+              {(summary?.days || []).map((d) => (
+                <div key={d.date} className="flex-1">
+                  <div
+                    className="w-full rounded-md bg-emerald-500/70"
+                    style={{ height: `${Math.min(100, Math.round((d.steps || 0) / 10000 * 100))}%` }}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 text-xs text-zinc-500">Steps per day</div>
+          </div>
+
+          <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6">
+            <div className="text-sm text-zinc-400">Insights</div>
+            <ul className="mt-4 space-y-2 text-sm text-zinc-300">
+              {insights.map((i) => (
+                <li key={i}>• {i}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
         <div className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-6">
           <div className="text-zinc-300 text-sm">
-            Data will appear here as soon as Google Fit finishes syncing from Samsung Health.
+            Data is sourced directly from Google Fit and updates after sync.
           </div>
         </div>
       </div>
