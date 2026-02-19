@@ -18,10 +18,10 @@ const features = [
 ];
 
 const steps = [
-  'Install Google Fit on your phone.',
-  'Enable Samsung Health → Google Fit sync.',
-  'Connect Google Fit to FiTracker.',
-  'Watch your dashboard populate automatically.',
+  { title: 'Install Google Fit', desc: 'Get the app on your phone and sign in.', icon: '📲' },
+  { title: 'Enable Sync', desc: 'Samsung Health → Connected services → Google Fit.', icon: '🔗' },
+  { title: 'Connect FiTracker', desc: 'Authorize Google Fit read‑only access.', icon: '🛡️' },
+  { title: 'See your dashboard', desc: 'Your metrics appear automatically after sync.', icon: '📊' },
 ];
 
 const LOGIN_MODAL = {
@@ -88,11 +88,7 @@ export default function Home() {
             <div className="mt-8 flex flex-wrap gap-3">
               <button
                 onClick={() => {
-                  if (status?.connected) {
-                    window.location.href = '/dashboard';
-                  } else {
-                    setShowLogin(true);
-                  }
+                  window.location.href = '/dashboard';
                 }}
                 className="px-5 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold"
               >
@@ -148,16 +144,20 @@ export default function Home() {
             <p className="text-zinc-400 mt-4">
               We guide users through the Samsung Health sync once, then the dashboard stays current automatically.
             </p>
-            <ol className="mt-6 space-y-4 text-zinc-300">
+            <div className="mt-6 grid gap-4">
               {steps.map((step, i) => (
-                <li key={step} className="flex items-start gap-4">
-                  <span className="h-8 w-8 rounded-full bg-emerald-500/20 text-emerald-300 text-xs flex items-center justify-center">
-                    {i + 1}
-                  </span>
-                  <span>{step}</span>
-                </li>
+                <div key={step.title} className="flex items-start gap-4 bg-zinc-900/60 border border-zinc-800 rounded-2xl p-4">
+                  <div className="h-10 w-10 rounded-full bg-emerald-500/15 text-emerald-300 flex items-center justify-center text-lg">
+                    {step.icon}
+                  </div>
+                  <div>
+                    <div className="text-sm uppercase tracking-widest text-zinc-500">Step {i + 1}</div>
+                    <div className="text-zinc-100 font-medium mt-1">{step.title}</div>
+                    <div className="text-zinc-400 text-sm mt-1">{step.desc}</div>
+                  </div>
+                </div>
               ))}
-            </ol>
+            </div>
             <div className="mt-6 flex gap-3">
               <a
                 href="/dashboard"
