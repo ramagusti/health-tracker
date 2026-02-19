@@ -79,7 +79,6 @@ export async function GET(req: Request) {
       { dataTypeName: 'com.google.sleep.segment' },
       { dataTypeName: 'com.google.calories.expended' },
       { dataTypeName: 'com.google.weight' },
-      { dataTypeName: 'com.google.hydration' },
       { dataTypeName: 'com.google.active_minutes' },
     ],
     bucketByTime: { durationMillis: 24 * 60 * 60 * 1000 },
@@ -109,7 +108,9 @@ export async function GET(req: Request) {
   }
 
   if (!res.ok) {
-    return NextResponse.json({ error: 'fit_api_error' }, { status: res.status });
+    const errorBody = await res.text();
+    console.error('Fit API error:', res.status, errorBody);
+    return NextResponse.json({ error: 'fit_api_error', details: errorBody.substring(0, 200) }, { status: res.status });
   }
 
   const data = await res.json();
@@ -141,8 +142,7 @@ export async function GET(req: Request) {
 
     const calories = sum(val(3), 'fpVal');
     const weight = avg(val(4), 'fpVal');
-    const hydration = sum(val(5), 'fpVal');
-    const activeMinutes = sum(val(6), 'intVal');
+    const activeMinutes = sum(val(5), 'intVal');
 
     return {
       date,
@@ -151,7 +151,6 @@ export async function GET(req: Request) {
       sleepHours: Number(sleepHours.toFixed(1)),
       calories: Math.round(calories || 0),
       weight: Number(weight.toFixed(1)),
-      hydration: Math.round((hydration || 0) * 1000),
       activeMinutes,
     };
   });
@@ -167,7 +166,6 @@ export async function GET(req: Request) {
     sleepHours: Number(avgOf('sleepHours').toFixed(1)),
     heartRateAvg: Math.round(avgOf('heartRateAvg')),
     calories: Math.round(avgOf('calories')),
-    hydration: Math.round(avgOf('hydration')),
     activeMinutes: Math.round(avgOf('activeMinutes')),
     weight: Number(avgOf('weight').toFixed(1)),
   };

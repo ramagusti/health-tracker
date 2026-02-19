@@ -16,7 +16,6 @@ type FitSummary = {
     sleepHours: number;
     heartRateAvg: number;
     calories: number;
-    hydration: number;
     activeMinutes: number;
     weight: number;
   }>;
@@ -25,7 +24,6 @@ type FitSummary = {
     sleepHours: number;
     heartRateAvg: number;
     calories: number;
-    hydration: number;
     activeMinutes: number;
     weight: number;
   };
@@ -83,8 +81,8 @@ function useInsights(summary: FitSummary | null) {
     if (typeof a.steps === 'number' && a.steps < 7000) tips.push('Increase daily steps to 7–10k for better cardio base.');
     if (typeof a.sleepHours === 'number' && a.sleepHours < 7) tips.push('Sleep is trending low. Aim for 7–8 hours consistently.');
     if (typeof a.heartRateAvg === 'number' && a.heartRateAvg > 85) tips.push('Average heart rate is elevated. Add recovery days and reduce caffeine.');
-    if (typeof a.hydration === 'number' && a.hydration < 2000) tips.push('Hydration is below 2L. Add 1–2 extra glasses daily.');
     if (typeof a.activeMinutes === 'number' && a.activeMinutes < 30) tips.push('Try 30 minutes of moderate activity daily.');
+    if (typeof a.weight === 'number' && a.weight > 0) tips.push(`Weight is steady at ${a.weight.toFixed(1)} kg. Stay consistent.`);
     if (!tips.length) tips.push('Great balance this week — keep your routine consistent.');
     return tips;
   }, [summary]);
@@ -197,10 +195,10 @@ export default function Dashboard() {
             { label: 'Sleep', value: summary?.averages?.sleepHours, suffix: 'h' },
             { label: 'Heart Rate', value: summary?.averages?.heartRateAvg, suffix: ' bpm' },
             { label: 'Calories', value: summary?.averages?.calories },
-            { label: 'Hydration', value: summary?.averages?.hydration ? Math.round(summary.averages.hydration / 1000) : null, suffix: 'L' },
             { label: 'Active Minutes', value: summary?.averages?.activeMinutes, suffix: ' min' },
+            { label: 'Weight', value: summary?.averages?.weight, suffix: ' kg' },
           ].map((card) => {
-            const display = card.value != null ? `${typeof card.value === 'number' ? card.value.toLocaleString() : card.value}${card.suffix || ''}` : '—';
+            const display = card.value != null ? `${typeof card.value === 'number' ? card.value.toLocaleString(undefined, { maximumFractionDigits: card.label === 'Weight' ? 1 : 0 }) : card.value}${card.suffix || ''}` : '—';
             return (
               <div key={card.label} className="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-5">
                 <div className="text-zinc-400 text-sm">{card.label}</div>
